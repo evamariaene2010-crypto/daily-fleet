@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daily Fleet – a free daily ship-hunting puzzle</title>
+<meta name="description" content="Find the hidden ships in a new ship-hunting puzzle every day. Use row and column clues, share your result, and keep your streak. Free, no sign-up.">
+<meta name="theme-color" content="#1c6fd1">
+<meta property="og:type" content="website"><meta property="og:title" content="Daily Fleet"><meta property="og:description" content="A new hidden-fleet puzzle every day. Free, no sign-up.">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🚢%3C/text%3E%3C/svg%3E">
+<style>
+:root{--bg:#eef4fa;--card:#fff;--tx:#10243a;--mut:#5b7189;--sea:#cfe3f5;--sea2:#b9d4ee;--hit:#e5484d;--miss:#fff;--acc:#1c6fd1;--bd:#9db8d3;--ok:#1f9d6b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1520;--card:#13222f;--tx:#e6eef6;--mut:#8ea5bb;--sea:#173247;--sea2:#1d3d57;--miss:#5b7a96;--acc:#4c9bf0;--bd:#2c4a63;--ok:#3fc794}}
+:root[data-theme="dark"]{--bg:#0b1520;--card:#13222f;--tx:#e6eef6;--mut:#8ea5bb;--sea:#173247;--sea2:#1d3d57;--miss:#5b7a96;--acc:#4c9bf0;--bd:#2c4a63;--ok:#3fc794}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:520px;margin:0 auto;padding:14px}
+h1{font-size:24px;margin:4px 0}h2{font-size:17px;margin:4px 0 6px}
+a{color:var(--acc)}
+nav{display:flex;gap:8px;justify-content:center;margin-bottom:10px}
+nav a{padding:8px 14px;border-radius:10px;border:1px solid var(--bd);background:var(--card);text-decoration:none;font-weight:600;color:var(--tx)}
+nav a.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}
+.mut{color:var(--mut);font-size:14px}.center{text-align:center}
+.banner{width:100%;height:auto;display:block;border-radius:10px;margin-bottom:8px}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:2px;user-select:none;touch-action:manipulation}
+.grid div{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:4px;font-size:12px;font-weight:600}
+.lab{color:var(--mut)}.clue{color:var(--acc);font-size:13px!important}.clue.done{opacity:.35}
+.c{background:var(--sea);cursor:pointer}.c:hover{background:var(--sea2)}
+.c.m{background:var(--sea2);cursor:default}.c.m::after{content:"";width:34%;height:34%;border-radius:50%;background:var(--miss);border:1px solid var(--bd)}
+.c.h{background:var(--hit);cursor:default}.c.h::after{content:"✕";color:#fff;font-size:14px}
+.c.r{background:#7a8ea3;opacity:.55;cursor:default}
+.stats{display:flex;justify-content:space-around;text-align:center}.stats b{display:block;font-size:22px}
+.bar{display:flex;justify-content:space-between;font-weight:700;margin:8px 0 4px}
+.msg{min-height:26px;font-weight:700;margin-top:6px}.msg.h{color:var(--hit)}.msg.ok{color:var(--ok)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+button{font:inherit;font-weight:600;padding:10px 14px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer}
+button.p{background:var(--acc);border-color:var(--acc);color:#fff}button.sm{padding:6px 10px;font-size:14px}
+textarea{width:100%;height:150px;font:14px/1.3 monospace;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);margin-top:8px}
+ol{padding-left:20px;margin:4px 0}li{margin:3px 0}footer{text-align:center;padding:8px 0 20px}
+</style></head><body><main>
+<nav aria-label="Games"><a class="on" href="index.html">Daily puzzle</a><a href="two-player.html">Two players</a></nav>
+<div id="app"><noscript>Daily Fleet needs JavaScript to run.</noscript></div>
+<footer class="mut">No accounts and no tracking. Your stats are saved only in your own browser.</footer></main>
+<script>
+const L="ABCDEFGHIJ",MAX=30,TOTAL=9,SIZES=[4,3,2],app=document.getElementById("app");
+const SHAPES={2:[[[0,0],[0,1]]],3:[[[0,0],[0,1],[0,2]],[[0,0],[1,0],[1,1]]],4:[[[0,0],[0,1],[0,2],[0,3]],[[0,0],[1,0],[2,0],[2,1]],[[0,0],[0,1],[0,2],[1,1]],[[0,1],[0,2],[1,0],[1,1]],[[0,0],[0,1],[1,0],[1,1]]]};
+const banner=`<svg class="banner" viewBox="0 0 400 90" role="img" aria-label="Warships at sea"><rect width="400" height="90" fill="#7fb4e6"/><rect y="52" width="400" height="38" fill="#2f6fb3"/><path d="M0 60q25-8 50 0t50 0 50 0 50 0 50 0 50 0 50 0 50 0v30H0z" fill="#1f5a99"/><g fill="#3b4d61"><path d="M40 52h110l-14 14H56z"/><rect x="70" y="38" width="40" height="14"/><rect x="82" y="28" width="8" height="10"/><rect x="100" y="32" width="14" height="3" transform="rotate(-20 100 32)"/></g><g fill="#3b4d61"><path d="M240 54h100l-12 12h-76z"/><rect x="270" y="42" width="34" height="12"/><rect x="284" y="30" width="6" height="12"/></g><circle cx="365" cy="20" r="10" fill="#ffd966"/></svg>`;
+const pad=n=>String(n).padStart(2,"0"),ymd=d=>d.getUTCFullYear()+"-"+pad(d.getUTCMonth()+1)+"-"+pad(d.getUTCDate());
+const lab=i=>L[i%10]+(Math.floor(i/10)+1);
+function offs(sz,sh,rot){let o=SHAPES[sz][sh];for(let k=0;k<rot;k++)o=o.map(([r,c])=>[c,-r]);const mr=Math.min(...o.map(x=>x[0])),mc=Math.min(...o.map(x=>x[1]));return o.map(([r,c])=>[r-mr,c-mc])}
+function cellsAt(i,o){const r=Math.floor(i/10),c=i%10,out=[];for(const[dr,dc]of o){const rr=r+dr,cc=c+dc;if(rr>9||cc>9)return null;out.push(rr*10+cc)}return out}
+function seedFrom(s){let h=1779033703^s.length;for(let i=0;i<s.length;i++){h=Math.imul(h^s.charCodeAt(i),3432918353);h=h<<13|h>>>19}return h>>>0}
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function makeFleet(seed){const r=rng(seedFrom(seed)),b=Array(100).fill(-1);SIZES.forEach((sz,n)=>{for(;;){const c=cellsAt(Math.floor(r()*100),offs(sz,Math.floor(r()*SHAPES[sz].length),Math.floor(r()*4)));if(c&&c.every(x=>b[x]<0)){c.forEach(x=>b[x]=n);break}}});return b}
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let TODAY=ymd(new Date()),G,stats=store.get("dbs-stats",{played:0,won:0,streak:0,last:""}),share="";
+function init(practice,day){day=day||TODAY;G={practice,day,board:makeFleet(practice?"p"+Math.random():day),shots:practice?[]:store.get("dbs-d-"+day,[])};share=""}
+const hits=()=>G.shots.filter(i=>G.board[i]>=0).length,won=()=>hits()>=TOTAL,lost=()=>!won()&&G.shots.length>=MAX,over=()=>won()||lost();
+function finish(){if(G.practice||G.day!==TODAY)return;const y=new Date();y.setUTCDate(y.getUTCDate()-1);stats.played++;if(won()){stats.won++;stats.streak=stats.last===ymd(y)?stats.streak+1:1}else stats.streak=0;stats.last=G.day;store.set("dbs-stats",stats)}
+function shareText(){const n=Math.floor((new Date(G.day+"T00:00:00Z")-Date.UTC(2026,0,1))/864e5)+1;let t=`Daily Fleet ${G.practice?"(practice)":"#"+n} ${won()?G.shots.length+"/"+MAX:"X/"+MAX}\n`;for(let r=0;r<10;r++){for(let c=0;c<10;c++){const i=r*10+c;t+=G.shots.includes(i)?(G.board[i]>=0?"🟥":"⬜"):"🟦"}t+="\n"}if(/^https?:/.test(location.href))t+=location.origin+location.pathname;return t.trim()}
+function render(){const sunk=SIZES.map((z,n)=>G.board.every((b,i)=>b!==n||G.shots.includes(i)));
+const last=G.shots[G.shots.length-1];let msg="Tap a square to fire. The numbers show ship squares in each row and column.",cls="";
+if(last!==undefined){const b=G.board[last];msg=lab(last)+(b>=0?": Hit!":": Miss.");cls=b>=0?"h":"";if(b>=0&&sunk[b])msg+=" You sank the "+SIZES[b]+"-square ship!"}
+if(won()){msg="🎉 You found every ship in "+G.shots.length+" shots!";cls="ok"}else if(lost()){msg="Out of shots. The ships are shown in grey.";cls="h"}
+const rc=Array(10).fill(0),cc=Array(10).fill(0),rf=Array(10).fill(0),cf=Array(10).fill(0);
+G.board.forEach((b,i)=>{if(b>=0){rc[Math.floor(i/10)]++;cc[i%10]++;if(G.shots.includes(i)){rf[Math.floor(i/10)]++;cf[i%10]++}}});
+const days=[...Array(7)].map((_,k)=>{const d=new Date();d.setUTCDate(d.getUTCDate()-k);return ymd(d)});
+let h=`<div class="card center">${banner}<h1>Daily Fleet</h1><p class="mut" style="margin:0">${G.practice?"Practice board (random, not counted)":G.day===TODAY?"Today’s puzzle · "+G.day+" (UTC)":"Past puzzle · "+G.day}</p></div>
+<div class="card"><div class="bar"><span>Shots left: ${Math.max(0,MAX-G.shots.length)}</span><span>Hits: ${hits()}/${TOTAL}</span></div>
+<p class="mut" style="margin:0 0 6px">Find 3 hidden ships of 4, 3 and 2 squares. Ships can bend.</p>
+<div class="grid"><div></div>${[...L].map(x=>`<div class="lab">${x}</div>`).join("")}<div></div>`;
+for(let r=0;r<10;r++){h+=`<div class="lab">${r+1}</div>`;for(let c=0;c<10;c++){const i=r*10+c,s=G.shots.includes(i);h+=`<div class="c ${s?(G.board[i]>=0?"h":"m"):(lost()&&G.board[i]>=0?"r":"")}" data-i="${i}"></div>`}h+=`<div class="clue ${rf[r]===rc[r]?"done":""}">${rc[r]}</div>`}
+h+=`<div></div>${cc.map((n,c)=>`<div class="clue ${cf[c]===n?"done":""}">${n}</div>`).join("")}<div></div></div><div class="msg ${cls}" aria-live="polite">${msg}</div>`;
+if(over()){h+=`<div class="row"><button class="p" data-a="share">Copy result to share</button></div>`;if(share)h+=`<textarea readonly aria-label="Result">${share}</textarea><p class="mut">${share==="Copied!"?"":"Copy the text above and send it."}</p>`}
+h+=`<div class="row"><button data-a="prac">${G.practice?"New practice board":"Play a practice board"}</button>${G.practice||G.day!==TODAY?`<button data-a="day" data-d="${TODAY}">Back to today</button>`:""}</div></div>
+<div class="card"><h2>Past puzzles</h2><div class="row" style="margin-top:0">${days.map((d,k)=>`<button class="sm ${!G.practice&&G.day===d?"p":""}" data-a="day" data-d="${d}">${k?d.slice(5):"Today"}</button>`).join("")}</div></div>
+<div class="card"><h2>Your stats</h2><div class="stats"><div><b>${stats.played}</b><span class="mut">Played</span></div><div><b>${stats.won}</b><span class="mut">Won</span></div><div><b>${stats.streak}</b><span class="mut">Streak</span></div></div><p class="mut center" style="margin-bottom:0">Next puzzle in <b id="cd"></b></p></div>
+<div class="card"><h2>How to play</h2><ol><li>Fire at a square to see Hit or Miss.</li><li>The numbers beside each row and column say how many ship squares are in it. They fade once you have found them all.</li><li>You have ${MAX} shots to find all ${TOTAL} ship squares.</li><li>A new puzzle appears every day at midnight UTC, the same for everyone.</li><li>Share your result without giving away the answer.</li></ol></div>`;
+app.innerHTML=h;tick()}
+function tick(){const el=document.getElementById("cd");if(!el)return;const n=new Date(),m=Date.UTC(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate()+1),s=Math.max(0,Math.floor((m-n)/1000));el.textContent=pad(Math.floor(s/3600))+":"+pad(Math.floor(s%3600/60))+":"+pad(s%60)}
+app.addEventListener("click",e=>{const a=e.target.closest("[data-a]"),c=e.target.closest("[data-i]");
+if(a){const k=a.dataset.a;if(k==="prac")init(true);else if(k==="day")init(false,a.dataset.d);else if(k==="share"){share=shareText();try{navigator.clipboard.writeText(share).then(()=>{share="Copied!";render()},()=>render())}catch(err){}}render();return}
+if(c&&!over()){const i=+c.dataset.i;if(G.shots.includes(i))return;G.shots.push(i);if(!G.practice){store.set("dbs-d-"+G.day,G.shots);if(over())finish()}render()}});
+setInterval(()=>{const t=ymd(new Date());if(t!==TODAY){const was=!G.practice&&G.day===TODAY;TODAY=t;if(was)init(false,TODAY);render()}else tick()},1000);
+init(false);render();
+</script></body></html>

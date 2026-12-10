@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daily Fleet: two-player mode</title>
+<meta name="description" content="Classic two-player ship-hunting game. Each player uses their own phone, places ships in secret, and calls shots by talking. Free, no sign-up.">
+<meta name="theme-color" content="#1c6fd1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🚢%3C/text%3E%3C/svg%3E">
+<style>
+:root{--bg:#eef4fa;--card:#fff;--tx:#10243a;--mut:#5b7189;--sea:#cfe3f5;--sea2:#b9d4ee;--hit:#e5484d;--miss:#fff;--acc:#1c6fd1;--bd:#9db8d3;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1520;--card:#13222f;--tx:#e6eef6;--mut:#8ea5bb;--sea:#173247;--sea2:#1d3d57;--miss:#5b7a96;--acc:#4c9bf0;--bd:#2c4a63}}
+:root[data-theme="dark"]{--bg:#0b1520;--card:#13222f;--tx:#e6eef6;--mut:#8ea5bb;--sea:#173247;--sea2:#1d3d57;--miss:#5b7a96;--acc:#4c9bf0;--bd:#2c4a63}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:520px;margin:0 auto;padding:14px}
+h1{font-size:22px;margin:4px 0}h2{font-size:17px;margin:10px 0 4px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}
+.mut{color:var(--mut);font-size:14px}
+.banner{width:100%;height:auto;display:block;border-radius:10px;margin-bottom:8px}
+.grid{display:grid;grid-template-columns:repeat(11,1fr);gap:2px;user-select:none;touch-action:manipulation}
+.grid div{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:4px;font-size:12px;font-weight:600}
+.lab{color:var(--mut)}
+.c{background:var(--sea);cursor:pointer}
+.c:hover{background:var(--sea2)}
+.c.s0{background:#4b6580}.c.s1{background:#7a5ea8}.c.s2{background:#2a9d8f}
+.c.pv{background:var(--acc);opacity:.7}.c.bad{background:var(--hit);opacity:.5}
+.c.q{box-shadow:inset 0 0 0 3px var(--acc)}.c.q::after{content:"?";color:var(--acc);font-size:14px}
+.c.m{background:var(--sea2)}.c.m::after{content:"";width:34%;height:34%;border-radius:50%;background:var(--miss);border:1px solid var(--bd)}
+.c.h{background:var(--hit)}.c.h::after{content:"✕";color:#fff;font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+button{font:inherit;font-weight:600;padding:10px 14px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer}
+button.p{background:var(--acc);border-color:var(--acc);color:#fff}button:disabled{opacity:.45;cursor:default}
+.msg{min-height:28px;font-size:17px;font-weight:700;margin:8px 0 0}.msg.h{color:var(--hit)}
+.center{text-align:center}
+#qr{background:#fff;padding:8px;border-radius:10px;width:210px;max-width:100%;margin:10px auto}
+#qr svg{width:100%;height:auto;display:block}
+input{width:100%;font:inherit;font-size:13px;padding:8px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--tx)}
+ol{padding-left:20px;margin:6px 0}li{margin:4px 0}
+</style></head><body><nav style="display:flex;gap:8px;justify-content:center;margin-bottom:10px"><a href="index.html" style="padding:8px 14px;border-radius:10px;border:1px solid var(--bd);background:var(--card);text-decoration:none;font-weight:600;color:var(--tx)">Daily puzzle</a><a href="two-player.html" style="padding:8px 14px;border-radius:10px;background:var(--acc);color:#fff;text-decoration:none;font-weight:600">Two players</a></nav><main id="app"></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+const SIZES=[4,3,2],L="ABCDEFGHIJ",TOTAL=9,app=document.getElementById("app");
+const SHAPES={2:[{n:"Pair",c:[[0,0],[0,1]]}],3:[{n:"Line",c:[[0,0],[0,1],[0,2]]},{n:"Corner",c:[[0,0],[1,0],[1,1]]}],4:[{n:"Line",c:[[0,0],[0,1],[0,2],[0,3]]},{n:"L",c:[[0,0],[1,0],[2,0],[2,1]]},{n:"T",c:[[0,0],[0,1],[0,2],[1,1]]},{n:"Zigzag",c:[[0,1],[0,2],[1,0],[1,1]]},{n:"Square",c:[[0,0],[0,1],[1,0],[1,1]]}]};
+const banner=`<svg class="banner" viewBox="0 0 400 90" role="img" aria-label="Warships at sea"><rect width="400" height="90" fill="#7fb4e6"/><rect y="52" width="400" height="38" fill="#2f6fb3"/><path d="M0 60q25-8 50 0t50 0 50 0 50 0 50 0 50 0 50 0 50 0v30H0z" fill="#1f5a99"/><g fill="#3b4d61"><path d="M40 52h110l-14 14H56z"/><rect x="70" y="38" width="40" height="14"/><rect x="82" y="28" width="8" height="10"/><rect x="100" y="32" width="14" height="3" transform="rotate(-20 100 32)"/></g><g fill="#3b4d61"><path d="M240 54h100l-12 12h-76z"/><rect x="270" y="42" width="34" height="12"/><rect x="284" y="30" width="6" height="12"/></g><circle cx="365" cy="20" r="10" fill="#ffd966"/></svg>`;
+let S,askRestart=false,link=/^https?:/.test(location.href)?location.href:"";
+function fresh(){S={phase:"home",ships:[null,null,null],board:Array(100).fill(-1),sel:0,pend:-1,shape:[0,0,0],rot:0,marks:Array(100).fill(null),inc:Array(100).fill(false),tool:"q",msg:"",cls:""}}
+fresh();
+const lab=i=>L[i%10]+(Math.floor(i/10)+1),esc=s=>String(s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
+function offs(n,sh,rot){let o=SHAPES[SIZES[n]][sh].c;for(let k=0;k<rot;k++)o=o.map(([r,c])=>[c,-r]);const mr=Math.min(...o.map(x=>x[0])),mc=Math.min(...o.map(x=>x[1]));return o.map(([r,c])=>[r-mr,c-mc])}
+function cellsAt(i,o){const r=Math.floor(i/10),c=i%10,out=[];for(const[dr,dc]of o){const rr=r+dr,cc=c+dc;if(rr>9||cc>9)return null;out.push(rr*10+cc)}return out}
+function gridHTML(fn,g){let h=`<div class="grid"><div></div>`;for(let c=0;c<10;c++)h+=`<div class="lab">${L[c]}</div>`;for(let r=0;r<10;r++){h+=`<div class="lab">${r+1}</div>`;for(let c=0;c<10;c++){const i=r*10+c;h+=`<div class="c ${fn(i)}" data-i="${i}" data-g="${g}"></div>`}}return h+"</div>"}
+function drawQR(){const el=document.getElementById("qr");if(!el)return;if(!link.trim()){el.innerHTML='<span class="mut" style="color:#333">Paste a link below to make a QR code</span>';return}try{const q=qrcode(0,"M");q.addData(link);q.make();el.innerHTML=q.createSvgTag({cellSize:5,margin:1,scalable:true})}catch(e){el.innerHTML='<span class="mut" style="color:#333">QR code could not load. Share the link below instead.</span>'}}
+function render(){let h="";
+if(S.phase==="home"){h=`<div class="card center">${banner}<h1>Daily Fleet: Two Players</h1><p class="mut">Each player plays on their own device.</p>
+<div id="qr"></div><p class="mut">Optional: if you put this game file on a free website, paste its link here and your opponent can scan the code to open it.</p><input id="lnk" placeholder="https://…" value="${esc(link)}" aria-label="Game link">
+<p class="mut">No account needed. This game runs in any browser, and each device only needs its own copy of this file.</p></div>
+<div class="card"><h2>How to play</h2><ol><li>Both players open the game on their own device.</li><li>Each of you secretly places 3 ships: 4, 3 and 2 squares.</li><li>Talk to each other (in person or on a call). Take turns calling a square, like “B4”.</li><li>Your opponent checks their fleet and answers “Hit” or “Empty”.</li><li>Mark the answer on your guess grid. First to find all 9 ship squares wins.</li></ol><div class="row"><button class="p" data-a="start">Start – place my ships</button></div></div>`}
+else if(S.phase==="setup"){const n=S.sel,done=S.ships.every(Boolean);
+const pv=S.pend>=0&&n>=0?cellsAt(S.pend,offs(n,S.shape[n],S.rot)):null;
+const ok=pv&&pv.every(i=>S.board[i]<0);
+h=`<div class="card"><h1>Place your ships</h1><p class="mut">${done?"All ships locked. Confirm when ready. Keep your screen private.":n>=0?`Placing the ${SIZES[n]}-square ship (${SHAPES[SIZES[n]][S.shape[n]].n}). Tap the grid to position it. ${S.pend<0?"":pv&&ok?"Happy with it? Press Lock ship.":"It doesn’t fit there – tap another square."}`:"Pick a ship below."}</p>
+${gridHTML(i=>(S.board[i]>=0?"s s"+S.board[i]+" ":"")+(pv&&pv.includes(i)?(ok?"pv":"bad"):""),"setup")}
+<div class="row">${SIZES.map((z,k)=>`<button data-a="sel" data-n="${k}" class="${S.sel===k?"p":""}">${z} squares${S.ships[k]?" ✓":""}</button>`).join("")}</div>
+<div class="row"><button data-a="shape" ${n>=0&&SHAPES[SIZES[n]].length>1?"":"disabled"}>Shape: ${n>=0?SHAPES[SIZES[n]][S.shape[n]].n:"–"}</button><button data-a="rot" ${n<0?"disabled":""}>Rotate ⟳</button><button data-a="rand">Random</button><button data-a="reset">Reset</button></div>
+<div class="row"><button class="p" data-a="lock" ${pv&&ok?"":"disabled"}>🔒 Lock ship in place</button><button class="p" data-a="confirm" ${done?"":"disabled"}>Confirm fleet</button></div></div>`}
+else{const hits=S.marks.filter(x=>x==="h").length,used=S.marks.filter(x=>x==="m"||x==="h").length;
+const own=S.ships.flatMap(s=>s.cells),lost=own.every(x=>S.inc[x]);
+const T=(t,l)=>`<button data-a="tool" data-t="${t}" class="${S.tool===t?"p":""}">${l}</button>`;
+h=`<div class="card"><h1>Your guesses</h1><p class="mut">Call a square to your opponent, then pick a tool and mark what they answer.</p>
+<div class="row">${T("q","? Asked")}${T("m","● Miss")}${T("h","✕ Hit")}${T("x","Erase")}</div>
+<div style="height:8px"></div>${gridHTML(i=>S.marks[i]||"","guess")}
+<div class="msg ${hits>=TOTAL?"h":""}">${hits>=TOTAL?"🎉 You sank every ship – you win!":`Hits ${hits}/${TOTAL} · Answers marked ${used}`}</div></div>
+<div class="card"><h1>Your fleet</h1><p class="mut">When your opponent calls a square, tap it here. It tells you what to answer. Tap again to undo.</p>
+${gridHTML(i=>(S.board[i]>=0?"s s"+S.board[i]+" ":"")+(S.inc[i]?(S.board[i]>=0?"h":"m"):""),"fleet")}
+<div class="msg ${S.cls}">${lost?"All your ships are sunk – you lose.":S.msg||"&nbsp;"}</div></div>`}
+h+=askRestart?`<div class="card center"><p><b>Restart the game?</b> This clears your ships and all marks.</p><div class="row" style="justify-content:center"><button class="p" data-a="yes">Yes, restart</button><button data-a="no">Keep playing</button></div></div>`:`<div class="row" style="justify-content:center"><button data-a="ask">↻ Restart game</button></div>`;
+app.innerHTML=h;if(S.phase==="home")drawQR()}
+function lift(n){const s=S.ships[n];if(!s)return;s.cells.forEach(x=>S.board[x]=-1);S.ships[n]=null}
+function lock(){const n=S.sel;if(n<0||S.pend<0)return;const c=cellsAt(S.pend,offs(n,S.shape[n],S.rot));if(!c||c.some(x=>S.board[x]>=0))return;c.forEach(x=>S.board[x]=n);S.ships[n]={cells:c};S.sel=S.ships.findIndex(s=>!s);S.pend=-1}
+function random(){S.board=Array(100).fill(-1);S.ships=[null,null,null];SIZES.forEach((sz,n)=>{for(;;){const sh=Math.floor(Math.random()*SHAPES[sz].length),c=cellsAt(Math.floor(Math.random()*100),offs(n,sh,Math.floor(Math.random()*4)));if(c&&c.every(x=>S.board[x]<0)){c.forEach(x=>S.board[x]=n);S.ships[n]={cells:c};break}}});S.sel=-1;S.pend=-1}
+function fleetTap(i){S.inc[i]=!S.inc[i];if(!S.inc[i]){S.msg=lab(i)+" cleared.";S.cls="";return}
+const n=S.board[i];if(n>=0){const sunk=S.ships[n].cells.every(x=>S.inc[x]);S.msg=lab(i)+": HIT – answer “Hit!”"+(sunk?" It sinks your "+SIZES[n]+"-square ship, so say “Sunk!”":"");S.cls="h"}else{S.msg=lab(i)+": Empty – answer “Empty!”";S.cls=""}}
+app.addEventListener("click",e=>{const a=e.target.closest("[data-a]"),c=e.target.closest("[data-i]");
+if(a){const k=a.dataset.a;
+if(k==="start")S.phase="setup";
+else if(k==="rot")S.rot=(S.rot+1)%4;
+else if(k==="shape")S.shape[S.sel]=(S.shape[S.sel]+1)%SHAPES[SIZES[S.sel]].length;
+else if(k==="sel"){const n=+a.dataset.n;lift(n);S.sel=n;S.pend=-1}
+else if(k==="lock")lock();
+else if(k==="rand")random();
+else if(k==="reset"){S.board=Array(100).fill(-1);S.ships=[null,null,null];S.sel=0;S.pend=-1}
+else if(k==="confirm")S.phase="play";
+else if(k==="tool")S.tool=a.dataset.t;
+else if(k==="ask")askRestart=true;
+else if(k==="no")askRestart=false;
+else if(k==="yes"){askRestart=false;fresh()}
+render();return}
+if(c){const i=+c.dataset.i,g=c.dataset.g;
+if(g==="setup"){if(S.sel>=0)S.pend=i}
+else if(g==="guess"){S.marks[i]=S.tool==="x"||S.marks[i]===S.tool?null:S.tool}
+else if(g==="fleet")fleetTap(i);
+render()}});
+app.addEventListener("input",e=>{if(e.target.id==="lnk"){link=e.target.value;drawQR()}});
+render();
+</script></body></html>
