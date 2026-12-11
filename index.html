@@ -1,86 +1,186 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Daily Fleet – a free daily ship-hunting puzzle</title>
-<meta name="description" content="Find the hidden ships in a new ship-hunting puzzle every day. Use row and column clues, share your result, and keep your streak. Free, no sign-up.">
+<title>Daily Fleet – beat the robot or battle a friend, a free daily ship battle</title>
+<meta name="description" content="Daily Fleet is a free ship battle game. Take on the robot in a new daily duel, keep your streak, or challenge a friend live by scanning a QR code. No sign-up.">
 <meta name="theme-color" content="#1c6fd1">
-<meta property="og:type" content="website"><meta property="og:title" content="Daily Fleet"><meta property="og:description" content="A new hidden-fleet puzzle every day. Free, no sign-up.">
+<link rel="canonical" href="https://dailyfleet.org/">
+<meta property="og:type" content="website"><meta property="og:url" content="https://dailyfleet.org/"><meta property="og:title" content="Daily Fleet"><meta property="og:description" content="Beat the robot in the daily duel, or battle a friend live. Free, no sign-up.">
 <meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Daily Fleet","alternateName":["DailyFleet","Daily Fleet game"],"url":"https://dailyfleet.org/"}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🚢%3C/text%3E%3C/svg%3E">
 <style>
 :root{--bg:#eef4fa;--card:#fff;--tx:#10243a;--mut:#5b7189;--sea:#cfe3f5;--sea2:#b9d4ee;--hit:#e5484d;--miss:#fff;--acc:#1c6fd1;--bd:#9db8d3;--ok:#1f9d6b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1520;--card:#13222f;--tx:#e6eef6;--mut:#8ea5bb;--sea:#173247;--sea2:#1d3d57;--miss:#5b7a96;--acc:#4c9bf0;--bd:#2c4a63;--ok:#3fc794}}
-:root[data-theme="dark"]{--bg:#0b1520;--card:#13222f;--tx:#e6eef6;--mut:#8ea5bb;--sea:#173247;--sea2:#1d3d57;--miss:#5b7a96;--acc:#4c9bf0;--bd:#2c4a63;--ok:#3fc794}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1520;--card:#13222f;--tx:#e6eef6;--mut:#8ea5bb;--sea:#173247;--sea2:#1d3d57;--miss:#5b7a96;--acc:#4c9bf0;--bd:#2c4a63;--ok:#3fc794}}
 *{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 main{max-width:520px;margin:0 auto;padding:14px}
-h1{font-size:24px;margin:4px 0}h2{font-size:17px;margin:4px 0 6px}
-a{color:var(--acc)}
-nav{display:flex;gap:8px;justify-content:center;margin-bottom:10px}
-nav a{padding:8px 14px;border-radius:10px;border:1px solid var(--bd);background:var(--card);text-decoration:none;font-weight:600;color:var(--tx)}
-nav a.on{background:var(--acc);border-color:var(--acc);color:#fff}
+h1{font-size:24px;margin:4px 0}h2{font-size:17px;margin:4px 0 6px}a{color:var(--acc)}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}
 .mut{color:var(--mut);font-size:14px}.center{text-align:center}
 .banner{width:100%;height:auto;display:block;border-radius:10px;margin-bottom:8px}
-.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:2px;user-select:none;touch-action:manipulation}
+.grid{display:grid;grid-template-columns:repeat(11,1fr);gap:2px;user-select:none;touch-action:manipulation}
 .grid div{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:4px;font-size:12px;font-weight:600}
-.lab{color:var(--mut)}.clue{color:var(--acc);font-size:13px!important}.clue.done{opacity:.35}
-.c{background:var(--sea);cursor:pointer}.c:hover{background:var(--sea2)}
+.lab{color:var(--mut)}.c{background:var(--sea);cursor:pointer}.c:hover{background:var(--sea2)}
+.c.s0{background:#4b6580}.c.s1{background:#7a5ea8}.c.s2{background:#2a9d8f}
+.c.pv{background:var(--acc);opacity:.7}.c.bad{background:var(--hit);opacity:.5}
 .c.m{background:var(--sea2);cursor:default}.c.m::after{content:"";width:34%;height:34%;border-radius:50%;background:var(--miss);border:1px solid var(--bd)}
-.c.h{background:var(--hit);cursor:default}.c.h::after{content:"✕";color:#fff;font-size:14px}
-.c.r{background:#7a8ea3;opacity:.55;cursor:default}
-.stats{display:flex;justify-content:space-around;text-align:center}.stats b{display:block;font-size:22px}
-.bar{display:flex;justify-content:space-between;font-weight:700;margin:8px 0 4px}
-.msg{min-height:26px;font-weight:700;margin-top:6px}.msg.h{color:var(--hit)}.msg.ok{color:var(--ok)}
+.c.h{background:var(--hit);cursor:default;animation:pop .35s}.c.h::after{content:"✕";color:#fff;font-size:14px}
+@keyframes pop{0%{transform:scale(.4)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 button{font:inherit;font-weight:600;padding:10px 14px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer}
-button.p{background:var(--acc);border-color:var(--acc);color:#fff}button.sm{padding:6px 10px;font-size:14px}
+button.p{background:var(--acc);border-color:var(--acc);color:#fff}button:disabled{opacity:.45;cursor:default}
+input{width:100%;font:inherit;padding:10px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--tx)}
 textarea{width:100%;height:150px;font:14px/1.3 monospace;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);margin-top:8px}
-ol{padding-left:20px;margin:4px 0}li{margin:3px 0}footer{text-align:center;padding:8px 0 20px}
-</style></head><body><main>
-<nav aria-label="Games"><a class="on" href="index.html">Daily puzzle</a><a href="two-player.html">Two players</a></nav>
-<div id="app"><noscript>Daily Fleet needs JavaScript to run.</noscript></div>
-<footer class="mut">No accounts and no tracking. Your stats are saved only in your own browser.</footer></main>
+.stats{display:flex;justify-content:space-around;text-align:center}.stats b{display:block;font-size:22px}
+.msg{min-height:26px;font-weight:700;margin:6px 0}.ok{color:var(--ok)}.bad2{color:var(--hit)}
+.turn{font-size:18px;font-weight:700;text-align:center;padding:8px;border-radius:10px;background:var(--sea);margin-bottom:10px}
+table{width:100%;border-collapse:collapse;text-align:center}td,th{padding:5px;border-bottom:1px solid var(--bd)}
+#qr{background:#fff;padding:8px;border-radius:10px;width:200px;max-width:100%;margin:10px auto}#qr svg{width:100%;height:auto;display:block}
+ol{padding-left:20px;margin:4px 0}li{margin:3px 0}footer{text-align:center;padding:4px 0 24px}
+</style></head><body><main><div id="app"></div></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@4.3.7/dist/mqtt.min.js"></script>
 <script>
-const L="ABCDEFGHIJ",MAX=30,TOTAL=9,SIZES=[4,3,2],app=document.getElementById("app");
-const SHAPES={2:[[[0,0],[0,1]]],3:[[[0,0],[0,1],[0,2]],[[0,0],[1,0],[1,1]]],4:[[[0,0],[0,1],[0,2],[0,3]],[[0,0],[1,0],[2,0],[2,1]],[[0,0],[0,1],[0,2],[1,1]],[[0,1],[0,2],[1,0],[1,1]],[[0,0],[0,1],[1,0],[1,1]]]};
+const L="ABCDEFGHIJ",SIZES=[4,3,2],app=document.getElementById("app");
+const SH={2:[[[0,0],[0,1]]],3:[[[0,0],[0,1],[0,2]],[[0,0],[1,0],[1,1]]],4:[[[0,0],[0,1],[0,2],[0,3]],[[0,0],[1,0],[2,0],[2,1]],[[0,0],[0,1],[0,2],[1,1]],[[0,1],[0,2],[1,0],[1,1]],[[0,0],[0,1],[1,0],[1,1]]]};
+const SHN={2:["Pair"],3:["Line","Corner"],4:["Line","L","T","Zigzag","Square"]};
 const banner=`<svg class="banner" viewBox="0 0 400 90" role="img" aria-label="Warships at sea"><rect width="400" height="90" fill="#7fb4e6"/><rect y="52" width="400" height="38" fill="#2f6fb3"/><path d="M0 60q25-8 50 0t50 0 50 0 50 0 50 0 50 0 50 0 50 0v30H0z" fill="#1f5a99"/><g fill="#3b4d61"><path d="M40 52h110l-14 14H56z"/><rect x="70" y="38" width="40" height="14"/><rect x="82" y="28" width="8" height="10"/><rect x="100" y="32" width="14" height="3" transform="rotate(-20 100 32)"/></g><g fill="#3b4d61"><path d="M240 54h100l-12 12h-76z"/><rect x="270" y="42" width="34" height="12"/><rect x="284" y="30" width="6" height="12"/></g><circle cx="365" cy="20" r="10" fill="#ffd966"/></svg>`;
-const pad=n=>String(n).padStart(2,"0"),ymd=d=>d.getUTCFullYear()+"-"+pad(d.getUTCMonth()+1)+"-"+pad(d.getUTCDate());
-const lab=i=>L[i%10]+(Math.floor(i/10)+1);
-function offs(sz,sh,rot){let o=SHAPES[sz][sh];for(let k=0;k<rot;k++)o=o.map(([r,c])=>[c,-r]);const mr=Math.min(...o.map(x=>x[0])),mc=Math.min(...o.map(x=>x[1]));return o.map(([r,c])=>[r-mr,c-mc])}
+const pad=n=>String(n).padStart(2,"0"),ymd=d=>d.getUTCFullYear()+"-"+pad(d.getUTCMonth()+1)+"-"+pad(d.getUTCDate()),lab=i=>L[i%10]+(Math.floor(i/10)+1),esc=s=>String(s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
+function offs(sz,sh,rot){let o=SH[sz][sh];for(let k=0;k<rot;k++)o=o.map(([r,c])=>[c,-r]);const mr=Math.min(...o.map(x=>x[0])),mc=Math.min(...o.map(x=>x[1]));return o.map(([r,c])=>[r-mr,c-mc])}
 function cellsAt(i,o){const r=Math.floor(i/10),c=i%10,out=[];for(const[dr,dc]of o){const rr=r+dr,cc=c+dc;if(rr>9||cc>9)return null;out.push(rr*10+cc)}return out}
 function seedFrom(s){let h=1779033703^s.length;for(let i=0;i<s.length;i++){h=Math.imul(h^s.charCodeAt(i),3432918353);h=h<<13|h>>>19}return h>>>0}
 function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-function makeFleet(seed){const r=rng(seedFrom(seed)),b=Array(100).fill(-1);SIZES.forEach((sz,n)=>{for(;;){const c=cellsAt(Math.floor(r()*100),offs(sz,Math.floor(r()*SHAPES[sz].length),Math.floor(r()*4)));if(c&&c.every(x=>b[x]<0)){c.forEach(x=>b[x]=n);break}}});return b}
+function makeFleet(seed){const r=rng(seedFrom(seed)),b=Array(100).fill(-1);SIZES.forEach((sz,n)=>{for(;;){const c=cellsAt(Math.floor(r()*100),offs(sz,Math.floor(r()*SH[sz].length),Math.floor(r()*4)));if(c&&c.every(x=>b[x]<0)){c.forEach(x=>b[x]=n);break}}});return b}
+const cellsOf=(b,n)=>b.map((x,i)=>x===n?i:-1).filter(i=>i>=0),allSunk=(b,s)=>b.every((x,i)=>x<0||s[i]==="h"),count=a=>a.filter(Boolean).length;
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-let TODAY=ymd(new Date()),G,stats=store.get("dbs-stats",{played:0,won:0,streak:0,last:""}),share="";
-function init(practice,day){day=day||TODAY;G={practice,day,board:makeFleet(practice?"p"+Math.random():day),shots:practice?[]:store.get("dbs-d-"+day,[])};share=""}
-const hits=()=>G.shots.filter(i=>G.board[i]>=0).length,won=()=>hits()>=TOTAL,lost=()=>!won()&&G.shots.length>=MAX,over=()=>won()||lost();
-function finish(){if(G.practice||G.day!==TODAY)return;const y=new Date();y.setUTCDate(y.getUTCDate()-1);stats.played++;if(won()){stats.won++;stats.streak=stats.last===ymd(y)?stats.streak+1:1}else stats.streak=0;stats.last=G.day;store.set("dbs-stats",stats)}
-function shareText(){const n=Math.floor((new Date(G.day+"T00:00:00Z")-Date.UTC(2026,0,1))/864e5)+1;let t=`Daily Fleet ${G.practice?"(practice)":"#"+n} ${won()?G.shots.length+"/"+MAX:"X/"+MAX}\n`;for(let r=0;r<10;r++){for(let c=0;c<10;c++){const i=r*10+c;t+=G.shots.includes(i)?(G.board[i]>=0?"🟥":"⬜"):"🟦"}t+="\n"}if(/^https?:/.test(location.href))t+=location.origin+location.pathname;return t.trim()}
-function render(){const sunk=SIZES.map((z,n)=>G.board.every((b,i)=>b!==n||G.shots.includes(i)));
-const last=G.shots[G.shots.length-1];let msg="Tap a square to fire. The numbers show ship squares in each row and column.",cls="";
-if(last!==undefined){const b=G.board[last];msg=lab(last)+(b>=0?": Hit!":": Miss.");cls=b>=0?"h":"";if(b>=0&&sunk[b])msg+=" You sank the "+SIZES[b]+"-square ship!"}
-if(won()){msg="🎉 You found every ship in "+G.shots.length+" shots!";cls="ok"}else if(lost()){msg="Out of shots. The ships are shown in grey.";cls="h"}
-const rc=Array(10).fill(0),cc=Array(10).fill(0),rf=Array(10).fill(0),cf=Array(10).fill(0);
-G.board.forEach((b,i)=>{if(b>=0){rc[Math.floor(i/10)]++;cc[i%10]++;if(G.shots.includes(i)){rf[Math.floor(i/10)]++;cf[i%10]++}}});
-const days=[...Array(7)].map((_,k)=>{const d=new Date();d.setUTCDate(d.getUTCDate()-k);return ymd(d)});
-let h=`<div class="card center">${banner}<h1>Daily Fleet</h1><p class="mut" style="margin:0">${G.practice?"Practice board (random, not counted)":G.day===TODAY?"Today’s puzzle · "+G.day+" (UTC)":"Past puzzle · "+G.day}</p></div>
-<div class="card"><div class="bar"><span>Shots left: ${Math.max(0,MAX-G.shots.length)}</span><span>Hits: ${hits()}/${TOTAL}</span></div>
-<p class="mut" style="margin:0 0 6px">Find 3 hidden ships of 4, 3 and 2 squares. Ships can bend.</p>
-<div class="grid"><div></div>${[...L].map(x=>`<div class="lab">${x}</div>`).join("")}<div></div>`;
-for(let r=0;r<10;r++){h+=`<div class="lab">${r+1}</div>`;for(let c=0;c<10;c++){const i=r*10+c,s=G.shots.includes(i);h+=`<div class="c ${s?(G.board[i]>=0?"h":"m"):(lost()&&G.board[i]>=0?"r":"")}" data-i="${i}"></div>`}h+=`<div class="clue ${rf[r]===rc[r]?"done":""}">${rc[r]}</div>`}
-h+=`<div></div>${cc.map((n,c)=>`<div class="clue ${cf[c]===n?"done":""}">${n}</div>`).join("")}<div></div></div><div class="msg ${cls}" aria-live="polite">${msg}</div>`;
-if(over()){h+=`<div class="row"><button class="p" data-a="share">Copy result to share</button></div>`;if(share)h+=`<textarea readonly aria-label="Result">${share}</textarea><p class="mut">${share==="Copied!"?"":"Copy the text above and send it."}</p>`}
-h+=`<div class="row"><button data-a="prac">${G.practice?"New practice board":"Play a practice board"}</button>${G.practice||G.day!==TODAY?`<button data-a="day" data-d="${TODAY}">Back to today</button>`:""}</div></div>
-<div class="card"><h2>Past puzzles</h2><div class="row" style="margin-top:0">${days.map((d,k)=>`<button class="sm ${!G.practice&&G.day===d?"p":""}" data-a="day" data-d="${d}">${k?d.slice(5):"Today"}</button>`).join("")}</div></div>
-<div class="card"><h2>Your stats</h2><div class="stats"><div><b>${stats.played}</b><span class="mut">Played</span></div><div><b>${stats.won}</b><span class="mut">Won</span></div><div><b>${stats.streak}</b><span class="mut">Streak</span></div></div><p class="mut center" style="margin-bottom:0">Next puzzle in <b id="cd"></b></p></div>
-<div class="card"><h2>How to play</h2><ol><li>Fire at a square to see Hit or Miss.</li><li>The numbers beside each row and column say how many ship squares are in it. They fade once you have found them all.</li><li>You have ${MAX} shots to find all ${TOTAL} ship squares.</li><li>A new puzzle appears every day at midnight UTC, the same for everyone.</li><li>Share your result without giving away the answer.</li></ol></div>`;
-app.innerHTML=h;tick()}
-function tick(){const el=document.getElementById("cd");if(!el)return;const n=new Date(),m=Date.UTC(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate()+1),s=Math.max(0,Math.floor((m-n)/1000));el.textContent=pad(Math.floor(s/3600))+":"+pad(Math.floor(s%3600/60))+":"+pad(s%60)}
-app.addEventListener("click",e=>{const a=e.target.closest("[data-a]"),c=e.target.closest("[data-i]");
-if(a){const k=a.dataset.a;if(k==="prac")init(true);else if(k==="day")init(false,a.dataset.d);else if(k==="share"){share=shareText();try{navigator.clipboard.writeText(share).then(()=>{share="Copied!";render()},()=>render())}catch(err){}}render();return}
-if(c&&!over()){const i=+c.dataset.i;if(G.shots.includes(i))return;G.shots.push(i);if(!G.practice){store.set("dbs-d-"+G.day,G.shots);if(over())finish()}render()}});
-setInterval(()=>{const t=ymd(new Date());if(t!==TODAY){const was=!G.practice&&G.day===TODAY;TODAY=t;if(was)init(false,TODAY);render()}else tick()},1000);
-init(false);render();
+let TODAY=ymd(new Date()),me=store.get("df2-name",""),muted=store.get("df2-mute",false),stats=store.get("df2-stats",{p:0,w:0,s:0,best:0,last:"",fw:0,fl:0}),net={h2h:{w:0,l:0}},S={view:"home"},AC;
+const nm=()=>(me||"").trim()||"Captain",foeN=()=>S.mode==="pvp"?(net.fn||"Friend"):"Robot";
+function beep(f,d){if(muted)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type="triangle";o.frequency.value=f;g.gain.value=.05;o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+function fx(h,sk){beep(sk?523:h?330:150,sk?.3:.12);try{navigator.vibrate&&navigator.vibrate(h?40:10)}catch(e){}}
+function newGame(mode,o){S=Object.assign({view:"setup",mode,board:Array(100).fill(-1),ships:[null,null,null],sel:0,pend:-1,shape:[0,0,0],rot:0,myShots:Array(100).fill(null),inShots:Array(100).fill(null),foe:null,bot:null,turn:"me",ready:false,foeReady:false,busy:false,log:"",sunk:0,won:null},o||{})}
+function shareText(){const n=Math.floor((Date.parse(TODAY+"T00:00:00Z")-Date.UTC(2026,0,1))/864e5)+1;let t=`Daily Fleet #${n} ${S.won?"🏆 Won in "+count(S.myShots)+" shots":"💥 Lost to the robot"} (robot: ${count(S.inShots)})\n`;for(let r=0;r<10;r++){for(let c=0;c<10;c++){const i=r*10+c;t+=S.myShots[i]?(S.myShots[i]==="h"?"🟥":"⬜"):"🟦"}t+="\n"}return t+"https://dailyfleet.org"}
+function copy(t){try{navigator.clipboard.writeText(t).then(()=>{S.cp="Copied!";render()},()=>{S.cp=t;render()})}catch(e){S.cp=t;render()}}
+function gridHTML(fn,g){let h=`<div class="grid"><div></div>${[...L].map(x=>`<div class="lab">${x}</div>`).join("")}`;for(let r=0;r<10;r++){h+=`<div class="lab">${r+1}</div>`;for(let c=0;c<10;c++){const i=r*10+c;h+=`<div class="c ${fn(i)}" data-i="${i}" data-g="${g}"></div>`}}return h+"</div>"}
+function statsTable(){if(!net.fs)return"";const a=stats,b=net.fs,row=(l,x,y)=>`<tr><td>${l}</td><td>${x}</td><td>${y}</td></tr>`;return `<table><tr><th></th><th>${esc(nm())}</th><th>${esc(net.fn)}</th></tr>${row("Daily played",a.p,b.p)}${row("Daily wins",a.w,b.w)}${row("Streak",a.s,b.s)}${row("Best (shots)",a.best||"–",b.best||"–")}</table><p class="mut center" style="margin:6px 0 0">This session: you ${net.h2h.w} – ${net.h2h.l} ${esc(net.fn)}</p>`}
+function render(){let h="";const p=S;
+if(p.view==="home"){const dd=store.get("df2-d-"+TODAY,null);
+h=`<div class="card center">${banner}<h1>Daily Fleet</h1><p class="mut" style="margin:0">Beat the robot. Battle a friend. New robot fleet every day.</p></div>
+<div class="card"><input id="nm" placeholder="Your name (optional)" value="${esc(me)}" maxlength="14" aria-label="Your name">
+<div class="row"><button class="p" data-a="daily" ${dd?"disabled":""}>${dd?"✓ Today’s duel done":"⚔ Daily duel vs robot"}</button>${dd?`<button data-a="cpd">Copy today’s result</button>`:""}</div>
+${dd&&p.cp&&p.cp!=="Copied!"?`<textarea readonly aria-label="Result">${esc(p.cp)}</textarea>`:dd&&p.cp?`<p class="mut">Copied!</p>`:""}
+<div class="row"><button data-a="prE">Practice: easy robot</button><button data-a="prH">Practice: hard robot</button></div>
+<h2 style="margin-top:16px">Play a friend (live)</h2>
+<div class="row" style="margin-top:4px"><button class="p" data-a="host">👥 Host a room</button><button data-a="rooms">🔎 Find open rooms</button></div>
+<div class="row"><input id="rc" placeholder="Room code" maxlength="8" style="flex:1;min-width:0;text-transform:uppercase" aria-label="Room code"><button data-a="join">Join</button></div>
+${p.msg?`<p class="msg bad2">${esc(p.msg)}</p>`:""}</div>
+<div class="card"><h2>Your stats</h2><div class="stats"><div><b>${stats.p}</b><span class="mut">Played</span></div><div><b>${stats.w}</b><span class="mut">Won</span></div><div><b>${stats.s}</b><span class="mut">Streak</span></div><div><b>${stats.best||"–"}</b><span class="mut">Best</span></div></div><p class="mut center" style="margin:8px 0 0">Friend battles: ${stats.fw} won, ${stats.fl} lost</p></div>
+<div class="card"><h2>How to play</h2><ol><li>Place 3 secret ships: 4, 3 and 2 squares. Ships can bend.</li><li>Take turns firing at the other fleet. Sink all 3 ships to win.</li><li>The daily robot fleet is the same for everyone today. Win in fewer shots and share your result.</li><li>To play a friend, tap the live button. They scan your QR code, and you both see each other’s fleets at the end.</li></ol></div>`}
+else if(p.view==="lobby"){h=`<div class="card center"><h1>${net.host?"Host a room":"Joining a room"}</h1>${p.msg?`<p class="msg ${p.err?"bad2":""}">${esc(p.msg)}</p>`:""}${net.host&&p.rd?`<p class="mut">Ask your friend to scan this code with their camera, or open Daily Fleet and enter the room code.</p><div id="qr"></div><p style="font-size:28px;font-weight:700;letter-spacing:4px;margin:4px 0">${esc(net.code.toUpperCase())}</p><p class="mut">Waiting for your friend to join…</p><div class="row" style="justify-content:center"><button data-a="pub">${p.pub?"🌍 Listed in open rooms":"🔒 Private (code only)"}</button><button data-a="cpl">Copy invite link</button></div>${p.cp&&p.cp!=="Copied!"?`<textarea readonly aria-label="Invite link">${esc(p.cp)}</textarea>`:p.cp?`<p class="mut">Copied!</p>`:""}`:""}<div class="row" style="justify-content:center"><button data-a="menu">${p.err?"Back to menu":"Cancel"}</button></div></div>`}
+else if(p.view==="rooms"){const now=Date.now(),list=Object.values(p.rooms||{}).filter(r=>now-r.t<300000);h=`<div class="card"><h1>Open rooms</h1>${p.msg?`<p class="mut">${esc(p.msg)}</p>`:""}${list.length?list.map(r=>`<div class="row" style="align-items:center;justify-content:space-between"><span><b>${esc(String(r.n||"Captain").slice(0,14))}</b><span class="mut"> is waiting</span></span><button class="p" data-a="jn" data-c="${esc(r.c)}">Join</button></div>`).join(""):(p.msg?"":`<p class="mut">No open rooms right now. Host one and invite a friend!</p>`)}<div class="row"><button class="p" data-a="host">Host a room</button><button data-a="rooms">Refresh</button><button data-a="menu">Back</button></div></div>`}
+else if(p.view==="dc"){h=`<div class="card center"><h1>Connection lost</h1><p class="mut">Your friend left the game or the connection dropped.</p><div class="row" style="justify-content:center"><button class="p" data-a="menu">Back to menu</button></div></div>`}
+else if(p.view==="setup"){
+if(p.ready){h=`<div class="card center"><h1>Fleet ready</h1><p class="mut">Waiting for ${esc(foeN())}…</p>${gridHTML(i=>p.board[i]>=0?"s s"+p.board[i]:"","x")}</div>`}
+else{const n=p.sel,done=p.ships.every(Boolean),pv=p.pend>=0&&n>=0?cellsAt(p.pend,offs(SIZES[n],p.shape[n],p.rot)):null,ok=pv&&pv.every(i=>p.board[i]<0);
+h=(p.mode==="pvp"?`<div class="card">${statsTable()}</div>`:"")+`<div class="card"><h1>Place your ships</h1><p class="mut">${p.mode==="daily"?"Daily duel vs the robot. ":""}${done?"All ships locked. Keep your screen private, then start.":n>=0?`Placing the ${SIZES[n]}-square ship (${SHN[SIZES[n]][p.shape[n]]}). Tap the grid to position it. ${p.pend<0?"":pv&&ok?"Happy with it? Press Lock ship.":"It doesn’t fit there – tap another square."}`:"Pick a ship below."}</p>
+${gridHTML(i=>(p.board[i]>=0?"s s"+p.board[i]+" ":"")+(pv&&pv.includes(i)?(ok?"pv":"bad"):""),"setup")}
+<div class="row">${SIZES.map((z,k)=>`<button data-a="sel" data-n="${k}" class="${p.sel===k?"p":""}">${z} squares${p.ships[k]?" ✓":""}</button>`).join("")}</div>
+<div class="row"><button data-a="shape" ${n>=0&&SH[SIZES[n]].length>1?"":"disabled"}>Shape: ${n>=0?SHN[SIZES[n]][p.shape[n]]:"–"}</button><button data-a="rot" ${n<0?"disabled":""}>Rotate ⟳</button><button data-a="rand">Random</button><button data-a="reset">Reset</button></div>
+<div class="row"><button class="p" data-a="lock" ${pv&&ok?"":"disabled"}>🔒 Lock ship</button><button class="p" data-a="go" ${done?"":"disabled"}>${p.mode==="pvp"?"Ready!":"Start battle"}</button></div></div>`}}
+else if(p.view==="battle"){const mine=p.turn==="me";
+h=`${p.mode==="pvp"&&net.off?'<div class="msg bad2 center">Reconnecting…</div>':""}<div class="turn">${mine?"Your turn – fire!":esc(foeN())+" is aiming…"}</div>
+<div class="card"><h2>${esc(foeN())}’s waters <span class="mut">· sunk ${p.sunk}/3</span></h2>${gridHTML(i=>p.myShots[i]||"","foe")}<div class="msg">${p.log||"&nbsp;"}</div></div>
+<div class="card"><h2>Your fleet</h2>${gridHTML(i=>(p.board[i]>=0?"s s"+p.board[i]+" ":"")+(p.inShots[i]||""),"mine")}</div>`}
+else if(p.view==="over"){const w=p.won;
+h=`<div class="card center">${banner}<h1>${w?"🏆 You win!":"💥 "+esc(foeN())+" wins"}</h1><p class="mut">You fired ${count(p.myShots)} shots. ${esc(foeN())} fired ${count(p.inShots)}.</p>
+${p.mode==="pvp"?statsTable():""}
+<div class="row" style="justify-content:center">${p.mode==="daily"?`<button class="p" data-a="cps">Copy result</button>`:""}${p.mode==="pvp"?`<button class="p" data-a="rm" ${net.rm?"disabled":""}>${net.rm?"Waiting…":net.fr?"Accept rematch":"Rematch"}</button>`:p.mode==="practice"?`<button class="p" data-a="again">Play again</button>`:""}<button data-a="menu">Menu</button></div>
+${p.cp&&p.cp!=="Copied!"?`<textarea readonly aria-label="Result">${esc(p.cp)}</textarea>`:p.cp?`<p class="mut">Copied!</p>`:""}</div>
+<div class="card"><h2>${esc(foeN())}’s fleet revealed</h2>${p.foe?gridHTML(i=>p.myShots[i]||(p.foe[i]>=0?"s s"+p.foe[i]:""),"x"):`<p class="mut">Waiting for the reveal…</p>`}</div>
+<div class="card"><h2>Your fleet</h2>${gridHTML(i=>(p.board[i]>=0?"s s"+p.board[i]+" ":"")+(p.inShots[i]||""),"x")}</div>`}
+h+=`<footer class="mut"><a href="privacy.html">Privacy</a> · <a href="#" data-a="mute">${muted?"🔇 Sound off":"🔊 Sound on"}</a></footer>`;
+app.innerHTML=h;if(p.view==="lobby"&&net.host&&p.rd)drawQR()}
+function drawQR(){const el=document.getElementById("qr");if(!el)return;try{const q=qrcode(0,"M");q.addData(location.origin+location.pathname+"?room="+net.code);q.make();el.innerHTML=q.createSvgTag({cellSize:5,margin:1,scalable:true})}catch(e){el.textContent="Share the room code instead."}}
+function lift(n){const s=S.ships[n];if(!s)return;s.cells.forEach(x=>S.board[x]=-1);S.ships[n]=null}
+function lock(){const n=S.sel;if(n<0||S.pend<0)return;const c=cellsAt(S.pend,offs(SIZES[n],S.shape[n],S.rot));if(!c||c.some(x=>S.board[x]>=0))return;c.forEach(x=>S.board[x]=n);S.ships[n]={cells:c};S.sel=S.ships.findIndex(s=>!s);S.pend=-1}
+function random(){S.board=Array(100).fill(-1);S.ships=[null,null,null];SIZES.forEach((sz,n)=>{for(;;){const c=cellsAt(Math.floor(Math.random()*100),offs(sz,Math.floor(Math.random()*SH[sz].length),Math.floor(Math.random()*4)));if(c&&c.every(x=>S.board[x]<0)){c.forEach(x=>S.board[x]=n);S.ships[n]={cells:c};break}}});S.sel=-1;S.pend=-1}
+function botPick(){const u=[];for(let i=0;i<100;i++)if(!S.inShots[i])u.push(i);const pk=a=>a[Math.floor(Math.random()*a.length)];if(!S.hard)return pk(u);const t=[];S.ships.forEach(s=>{if(!s.cells.every(x=>S.inShots[x]==="h"))s.cells.forEach(x=>{if(S.inShots[x]==="h")[[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b])=>{const r=Math.floor(x/10)+a,c=x%10+b;if(r>=0&&r<10&&c>=0&&c<10&&!S.inShots[r*10+c])t.push(r*10+c)})})});if(t.length)return pk(t);const q=u.filter(i=>(Math.floor(i/10)+i%10)%2===0);return pk(q.length?q:u)}
+function botTurn(){const i=botPick(),n=S.board[i],h=n>=0;S.inShots[i]=h?"h":"m";const sk=h&&S.ships[n].cells.every(x=>S.inShots[x]==="h");S.log+=` Robot: ${lab(i)} ${h?"hit!":"miss."}${sk?" It sank your "+SIZES[n]+"-square ship!":""}`;fx(h,sk);if(allSunk(S.board,S.inShots))return end(false);S.turn="me";S.busy=false;render()}
+function fire(i){if(S.view!=="battle"||S.turn!=="me"||S.busy||S.myShots[i])return;S.busy=true;
+if(S.mode==="pvp"){sendShot(i);return}
+const n=S.bot[i],h=n>=0;S.myShots[i]=h?"h":"m";const sk=h&&cellsOf(S.bot,n).every(x=>S.myShots[x]==="h");if(sk)S.sunk++;S.log=`You: ${lab(i)} ${h?"hit!":"miss."}${sk?" You sank the "+SIZES[n]+"-square ship!":""}`;fx(h,sk);
+if(allSunk(S.bot,S.myShots))return end(true);S.turn="them";render();setTimeout(botTurn,800)}
+function end(w){S.view="over";S.won=w;S.busy=false;
+if(S.mode==="pvp"){net.h2h[w?"w":"l"]++;stats[w?"fw":"fl"]++;send({t:"fleet",b:S.board});}
+else{S.foe=S.bot;if(S.mode==="daily"){const y=new Date();y.setUTCDate(y.getUTCDate()-1);stats.p++;if(w){stats.w++;stats.s=stats.last===ymd(y)?stats.s+1:1;const a=count(S.myShots);if(!stats.best||a<stats.best)stats.best=a}else stats.s=0;stats.last=TODAY;S.txt=shareText();store.set("df2-d-"+TODAY,{w,txt:S.txt})}}
+store.set("df2-stats",stats);render()}
+function onMsg(m){
+if(m.t==="hello"){if(!net.fs){net.fn=String(m.nm||"Friend").slice(0,14);net.fs=m.st||{};clearTimeout(net.hto);publishOpen();if(S.view==="lobby"){newGame("pvp");render()}}if(net.host)send({t:"hello",nm:nm(),st:stats})}
+else if(m.t==="bye"){S.view="dc";render()}
+else if(m.t==="ready"){S.foeReady=true;if(S.ready&&S.view==="setup")begin()}
+else if(m.t==="shot"&&(S.view==="battle"||S.view==="over")){const i=m.i,n=S.board[i],dup=!!S.inShots[i];if(!dup)S.inShots[i]=n>=0?"h":"m";const sk=n>=0&&S.ships[n].cells.every(x=>S.inShots[x]==="h"),o=allSunk(S.board,S.inShots);send({t:"res",i,h:n>=0,sk:sk?SIZES[n]:0,o});if(dup)return;S.log=`${foeN()} fired ${lab(i)}: ${n>=0?"hit!":"miss."}`;fx(n>=0,sk);if(o)end(false);else{S.turn="me";S.busy=false;render()}}
+else if(m.t==="res"){if(S.myShots[m.i]&&!S.busy)return;clearInterval(net.rt);S.myShots[m.i]=m.h?"h":"m";S.busy=false;if(m.sk)S.sunk++;S.log=`You: ${lab(m.i)} ${m.h?"hit!":"miss."}${m.sk?" You sank a "+m.sk+"-square ship!":""}`;fx(m.h,m.sk);if(m.o)end(true);else{S.turn="them";render()}}
+else if(m.t==="fleet"){S.foe=m.b;render()}
+else if(m.t==="rematch"){net.fr=true;if(net.rm){net.rm=net.fr=false;newGame("pvp")}render()}}
+function begin(){S.view="battle";S.turn=net.host?"me":"them";render()}
+const BROKERS=["wss://broker.hivemq.com:8884/mqtt","wss://broker.emqx.io:8084/mqtt","wss://test.mosquitto.org:8081"],NS="dailyfleet/v1/",ABC="abcdefghjkmnpqrstuvwxyz23456789";
+const rid=n=>Array.from({length:n},()=>ABC[Math.floor(Math.random()*ABC.length)]).join("");
+function mq(i,opts,ok,fail){let d=false;const c=mqtt.connect(BROKERS[i],Object.assign({clientId:"df"+rid(10),clean:true,keepalive:30,connectTimeout:5000,reconnectPeriod:3000},opts||{}));
+const t=setTimeout(()=>{if(!d){d=true;try{c.end(true)}catch(e){}fail()}},6000);
+c.once("connect",()=>{if(!d){d=true;clearTimeout(t);ok(c)}});c.on("error",()=>{})}
+function send(m){if(!net.cl||!net.out)return;m.sid=net.sid;m.seq=++net.seq;try{net.cl.publish(net.out,JSON.stringify(m),{qos:1})}catch(e){}}
+function sendShot(i){send({t:"shot",i});clearInterval(net.rt);net.rt=setInterval(()=>{if(S.busy&&S.turn==="me"&&S.view==="battle")send({t:"shot",i});else clearInterval(net.rt)},5000)}
+function onRaw(t,b){if(t!==net.inT)return;let m;try{m=JSON.parse(b.toString())}catch(e){return}
+if(m.sid!==net.psid){net.psid=m.sid;net.lastN=0}if(m.seq<=net.lastN)return;net.lastN=m.seq;net.last=Date.now();onMsg(m)}
+function publishOpen(){if(!net.cl||!net.host||!net.code)return;try{net.cl.publish(NS+"open/"+net.code,S.pub&&!net.fs?JSON.stringify({c:net.code,n:nm(),t:Date.now()}):"",{retain:true,qos:0})}catch(e){}}
+function startPing(){net.last=Date.now();net.pt=setInterval(()=>{send({t:"ping"});if(net.fs&&["setup","battle","over"].includes(S.view)&&Date.now()-net.last>70000){S.view="dc";render()}},5000)}
+function cleanup(){clearInterval(net.pt);clearInterval(net.rt);clearInterval(net.hs);clearInterval(net.pubT);clearTimeout(net.hto);const c=net.cl,l=net.lc;net.cl=null;net.lc=null;
+if(c){try{if(net.host&&net.code)c.publish(NS+"open/"+net.code,"",{retain:true,qos:0});if(net.out)c.publish(net.out,JSON.stringify({t:"bye",sid:net.sid,seq:1e9}),{qos:1});c.end()}catch(e){}}
+if(l){try{l.end(true)}catch(e){}}}
+function leave(){cleanup();net={h2h:{w:0,l:0}};S={view:"home"};try{history.replaceState(null,"",location.pathname)}catch(e){}}
+function lobbyFail(m){cleanup();S={view:"lobby",mode:"pvp",rd:false,err:true,msg:m};render()}
+function attach(c,room,out,inn){net.cl=c;net.inT=room+inn;net.out=room+out;c.on("message",onRaw);
+c.on("close",()=>{if(c!==net.cl)return;net.off=true;if(S.view!=="home")render()});
+c.on("connect",()=>{if(c!==net.cl)return;net.off=false;c.subscribe(net.inT,{qos:1});publishOpen();render()})}
+function hostGame(){cleanup();if(!window.mqtt){net={h2h:{w:0,l:0}};return lobbyFail("The live connection didn’t load. Check your internet and refresh the page.")}
+net={h2h:{w:0,l:0},host:true,sid:rid(8),seq:0};S={view:"lobby",mode:"pvp",rd:false,pub:true,msg:"Connecting to the game server…"};render();tryHost(0)}
+function tryHost(i){if(i>=BROKERS.length)return lobbyFail("Couldn’t reach a game server. Check your internet connection and try again.");
+const code=rid(6)+i,room=NS+"room/"+code+"/";S.msg=i?"Trying a backup server…":"Connecting to the game server…";render();
+mq(i,{will:{topic:room+"h",payload:JSON.stringify({t:"bye",sid:net.sid,seq:1e9}),qos:1}},c=>{net.code=code;attach(c,room,"h","g");
+c.subscribe(net.inT,{qos:1},()=>{S.rd=true;S.msg="";publishOpen();net.pubT=setInterval(publishOpen,60000);startPing();render()})},()=>tryHost(i+1))}
+function joinGame(code){code=String(code||"").trim().toLowerCase();if(!/^[a-z0-9]{6}[0-2]$/.test(code)){S={view:"home",msg:"That room code doesn’t look right. It has 7 letters and numbers."};return render()}
+cleanup();net={h2h:{w:0,l:0},host:false,sid:rid(8),seq:0,code};if(!window.mqtt)return lobbyFail("The live connection didn’t load. Check your internet and refresh the page.");
+S={view:"lobby",mode:"pvp",rd:false,msg:"Connecting to the room…"};render();const room=NS+"room/"+code+"/";
+mq(+code.slice(-1),{will:{topic:room+"g",payload:JSON.stringify({t:"bye",sid:net.sid,seq:1e9}),qos:1}},c=>{attach(c,room,"g","h");
+c.subscribe(net.inT,{qos:1},()=>{const hi=()=>send({t:"hello",nm:nm(),st:stats});hi();net.hs=setInterval(()=>{if(net.fs)clearInterval(net.hs);else hi()},2000);net.hto=setTimeout(()=>{if(!net.fs)lobbyFail("No one answered. The room may be closed, or the code is wrong.")},12000);startPing()})},()=>lobbyFail("Couldn’t reach the game server. Check your internet connection and try again."))}
+function findRooms(){cleanup();net={h2h:{w:0,l:0}};if(!window.mqtt){S={view:"home",msg:"The live connection didn’t load. Check your internet and refresh the page."};return render()}
+S={view:"rooms",rooms:{},msg:"Looking for open rooms…"};render();
+mq(0,{},c=>{net.lc=c;c.on("message",(t,b)=>{const code=t.split("/").pop();let m=null;try{m=JSON.parse(b.toString())}catch(e){}if(m&&m.c)S.rooms[code]=m;else delete S.rooms[code];if(S.view==="rooms"){S.msg="";render()}});c.subscribe(NS+"open/+",{qos:0},()=>{if(S.view==="rooms"){S.msg="";render()}})},()=>{if(S.view==="rooms"){S.msg="Couldn’t reach the game server. Try again in a moment.";render()}})}
+document.addEventListener("click",e=>{const a=e.target.closest("[data-a]"),c=e.target.closest("[data-i]");
+if(a){const k=a.dataset.a;if(k==="mute"){e.preventDefault();muted=!muted;store.set("df2-mute",muted);return render()}
+if(k==="daily")newGame("daily",{bot:makeFleet("d"+TODAY),hard:true});
+else if(k==="prE")newGame("practice",{bot:makeFleet("p"+Math.random()),hard:false});
+else if(k==="prH"||k==="again")newGame("practice",{bot:makeFleet("p"+Math.random()),hard:k==="prH"?true:S.hard});
+else if(k==="cpd"){return copy(store.get("df2-d-"+TODAY,{}).txt||"")}
+else if(k==="cps"){return copy(S.txt||shareText())}
+else if(k==="host")return hostGame();
+else if(k==="rooms")return findRooms();
+else if(k==="jn")return joinGame(a.dataset.c);
+else if(k==="pub"){S.pub=!S.pub;publishOpen()}
+else if(k==="cpl")return copy(location.origin+location.pathname+"?room="+net.code);
+else if(k==="join"){const r=document.getElementById("rc");return joinGame(r&&r.value)}
+else if(k==="menu")leave();
+else if(k==="rot")S.rot=(S.rot+1)%4;
+else if(k==="shape")S.shape[S.sel]=(S.shape[S.sel]+1)%SH[SIZES[S.sel]].length;
+else if(k==="sel"){const n=+a.dataset.n;lift(n);S.sel=n;S.pend=-1}
+else if(k==="lock")lock();
+else if(k==="rand")random();
+else if(k==="reset"){S.board=Array(100).fill(-1);S.ships=[null,null,null];S.sel=0;S.pend=-1}
+else if(k==="go"){if(S.mode==="pvp"){S.ready=true;send({t:"ready"});if(S.foeReady)return begin()}else{S.view="battle";S.turn="me"}}
+else if(k==="rm"){net.rm=true;send({t:"rematch"});if(net.fr){net.rm=net.fr=false;newGame("pvp")}}
+render();return}
+if(c){const i=+c.dataset.i,g=c.dataset.g;if(g==="setup"){if(S.sel>=0)S.pend=i;render()}else if(g==="foe")fire(i)}});
+document.addEventListener("input",e=>{if(e.target.id==="nm"){me=e.target.value;store.set("df2-name",me)}});
+const q=new URLSearchParams(location.search).get("room");
+if(q)joinGame(q);else render();
 </script></body></html>
