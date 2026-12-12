@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Play a friend – Daily Fleet live ship battle</title>
+<meta name="description" content="Battle a friend live in Daily Fleet. Host a room, scan the QR code, and play on your own devices. Fleets are revealed at the end. Free, no sign-up.">
+<meta name="theme-color" content="#1c6fd1">
+<link rel="canonical" href="https://dailyfleet.org/friends.html">
+<meta property="og:type" content="website"><meta property="og:url" content="https://dailyfleet.org/friends.html"><meta property="og:title" content="Play a friend – Daily Fleet"><meta property="og:description" content="Host a room, scan the QR code and battle a friend live. Free, no sign-up.">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head><body><div id="app"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@4.3.7/dist/mqtt.min.js"></script>
+<script src="shared.js"></script>
+<script>
+const app=$("app"),EMO=["👍","😂","😮","🔥","🤝"];let net={h2h:{w:0,l:0}},S={view:"home"};
+const foeN=()=>net.fn||"Friend";
+function newGame(o){S=Object.assign({view:"setup",mode:"pvp",...newBoard(),myShots:Array(100).fill(null),inShots:Array(100).fill(null),foe:null,turn:"me",ready:false,foeReady:false,busy:false,log:"",sunk:0,won:null,moves:[]},o||{})}
+function copy(t){try{navigator.clipboard.writeText(t).then(()=>{S.cp="Copied!";render()},()=>{S.cp=t;render()})}catch(e){S.cp=t;render()}}
+function statsTable(){if(!net.fs)return"";const a=stats,b=net.fs,row=(l,x,y)=>`<tr><td>${l}</td><td>${x}</td><td>${y}</td></tr>`;return `<table><tr><th></th><th>${esc(nm())}</th><th>${esc(net.fn)}</th></tr>${row("Daily played",a.p,b.p)}${row("Daily wins",a.w,b.w)}${row("Streak",a.s,b.s)}${row("Best (shots)",a.best||"–",b.best||"–")}</table><p class="mut center" style="margin:6px 0 0">This session: you ${net.h2h.w} – ${net.h2h.l} ${esc(net.fn)}</p>`}
+const emoRow=()=>`<div class="row" style="justify-content:center">${EMO.map(e=>`<button class="sm" data-a="emo" data-e="${e}" aria-label="Send ${e}">${e}</button>`).join("")}</div>`;
+const leaveRow=`<div class="row" style="justify-content:center"><button data-a="menu">Leave room</button></div>`;
+const logHTML=n=>`<div class="card"><h2>Live battle log</h2>${S.moves.length?S.moves.slice(-n).reverse().map(m=>`<div class="lg ${m.h?"hit":""}">${m.w==="me"?"You":esc(foeN())} → <b>${lab(m.c)}</b> ${m.h?"💥 Hit":"· Miss"}</div>`).join(""):`<p class="mut">Shots appear here for both players, live.</p>`}</div>`;
+function render(){const p=S;let h="";
+if(net.emo&&Date.now()-net.emo.t<3500)h+=`<div class="toast" role="status">${esc(net.emo.n)} ${net.emo.e}</div>`;
+if(p.view==="home"){h+=`<div class="card center">${BANNER}<h1>Play a friend</h1><p class="mut" style="margin:0">Live battle on your own devices. See every move as it happens.</p></div>
+<div class="card"><input id="nm" placeholder="Your name (optional)" value="${esc(me)}" maxlength="14" aria-label="Your name">
+<div class="row"><button class="p" data-a="host">👥 Host a room</button><button data-a="rooms">🔎 Find open rooms</button></div>
+<div class="row"><input id="rc" placeholder="Room code" maxlength="8" style="flex:1;min-width:0;text-transform:uppercase" aria-label="Room code"><button data-a="join">Join</button></div>
+${p.msg?`<p class="msg bad2">${esc(p.msg)}</p>`:""}<p class="mut center" style="margin:10px 0 0">Friend battles: ${stats.fw} won, ${stats.fl} lost</p></div>
+<div class="card"><h2>How it works</h2><ol><li>One player hosts a room. A QR code and room code appear.</li><li>The other player scans the code, or picks the room from the open rooms list.</li><li>You each place your ships in secret. You see your friend’s progress live.</li><li>Take turns firing. Hits and misses are answered automatically and appear on both screens.</li><li>At the end, both fleets are revealed and you compare stats.</li></ol></div>`}
+else if(p.view==="lobby"){h+=`<div class="card center"><h1>${net.host?"Host a room":"Joining a room"}</h1>${p.msg?`<p class="msg ${p.err?"bad2":""}">${esc(p.msg)}</p>`:""}${net.host&&p.rd?`<p class="mut">Ask your friend to scan this code with their camera, or open Daily Fleet and enter the room code.</p><div id="qr"></div><p style="font-size:28px;font-weight:700;letter-spacing:4px;margin:4px 0">${esc(net.code.toUpperCase())}</p><p class="mut">Waiting for your friend to join…</p><div class="row" style="justify-content:center"><button data-a="pub">${p.pub?"🌍 Listed in open rooms":"🔒 Private (code only)"}</button><button data-a="cpl">Copy invite link</button></div>${p.cp&&p.cp!=="Copied!"?`<textarea readonly aria-label="Invite link">${esc(p.cp)}</textarea>`:p.cp?`<p class="mut">Copied!</p>`:""}`:""}<div class="row" style="justify-content:center"><button data-a="menu">${p.err?"Back to menu":"Cancel"}</button></div></div>`}
+else if(p.view==="rooms"){const now=Date.now(),list=Object.values(p.rooms||{}).filter(r=>now-r.t<300000);h+=`<div class="card"><h1>Open rooms</h1>${p.msg?`<p class="mut">${esc(p.msg)}</p>`:""}${list.length?list.map(r=>`<div class="row" style="align-items:center;justify-content:space-between"><span><b>${esc(String(r.n||"Captain").slice(0,14))}</b><span class="mut"> is waiting</span></span><button class="p" data-a="jn" data-c="${esc(r.c)}">Join</button></div>`).join(""):(p.msg?"":`<p class="mut">No open rooms right now. Host one and invite a friend!</p>`)}<div class="row"><button class="p" data-a="host">Host a room</button><button data-a="rooms">Refresh</button><button data-a="menu">Back</button></div></div>`}
+else if(p.view==="dc"){h+=`<div class="card center"><h1>Connection lost</h1><p class="mut">Your friend left the game or the connection dropped.</p><div class="row" style="justify-content:center"><button class="p" data-a="menu">Back to menu</button></div></div>`}
+else if(p.view==="setup"){const prog=`<p class="mut center" style="margin:0">${esc(foeN())}: ${net.fp||0}/3 ships placed${p.foeReady?" · ✅ ready":""}</p>`;
+if(p.ready){h+=`<div class="card center"><h1>Fleet ready</h1><p class="mut">Waiting for ${esc(foeN())}…</p>${prog}${gridHTML(i=>p.board[i]>=0?"s s"+p.board[i]:"","x")}</div>`+leaveRow}
+else{h+=`<div class="card">${statsTable()}<div style="height:8px"></div>${prog}</div>`+setupHTML(p,"Live battle. ","Ready!")+leaveRow}}
+else if(p.view==="battle"){const mine=p.turn==="me";
+h+=`${net.off?'<div class="msg bad2 center">Reconnecting…</div>':""}<div class="turn">${mine?"Your turn – fire!":esc(foeN())+" is aiming…"}</div>
+<div class="card"><h2>${esc(foeN())}’s waters <span class="mut">· sunk ${p.sunk}/3</span></h2>${gridHTML(i=>p.myShots[i]||"","foe")}<div class="msg">${p.log||"&nbsp;"}</div>${emoRow()}</div>
+<div class="card"><h2>Your fleet</h2>${gridHTML(i=>(p.board[i]>=0?"s s"+p.board[i]+" ":"")+(p.inShots[i]||""),"mine")}</div>${logHTML(8)}${leaveRow}`}
+else if(p.view==="over"){const w=p.won;
+h+=`<div class="card center">${BANNER}<h1>${w?"🏆 You win!":"💥 "+esc(foeN())+" wins"}</h1><p class="mut">You fired ${count(p.myShots)} shots. ${esc(foeN())} fired ${count(p.inShots)}.</p>${statsTable()}
+<div class="row" style="justify-content:center"><button class="p" data-a="rm" ${net.rm?"disabled":""}>${net.rm?"Waiting…":net.fr?"Accept rematch":"Rematch"}</button><button data-a="menu">Menu</button></div>${emoRow()}</div>
+<div class="card"><h2>${esc(foeN())}’s fleet revealed</h2>${p.foe?gridHTML(i=>p.myShots[i]||(p.foe[i]>=0?"s s"+p.foe[i]:""),"x"):`<p class="mut">Waiting for the reveal…</p>`}</div>
+<div class="card"><h2>Your fleet</h2>${gridHTML(i=>(p.board[i]>=0?"s s"+p.board[i]+" ":"")+(p.inShots[i]||""),"x")}</div>${logHTML(40)}`}
+app.innerHTML=head("f")+"<main>"+h+"</main>"+foot();if(p.view==="lobby"&&net.host&&p.rd)drawQR()}
+function drawQR(){const el=$("qr");if(!el)return;try{const q=qrcode(0,"M");q.addData(location.origin+location.pathname+"?room="+net.code);q.make();el.innerHTML=q.createSvgTag({cellSize:5,margin:1,scalable:true})}catch(e){el.textContent="Share the room code instead."}}
+function end(w){S.view="over";S.won=w;S.busy=false;net.h2h[w?"w":"l"]++;stats[w?"fw":"fl"]++;send({t:"fleet",b:S.board});store.set("df2-stats",stats);render()}
+function begin(){S.view="battle";S.turn=net.host?"me":"them";render()}
+function showEmo(e,n){net.emo={e,n,t:Date.now()};setTimeout(render,3600);render()}
+function onMsg(m){
+if(m.t==="hello"){if(!net.fs){net.fn=String(m.nm||"Friend").slice(0,14);net.fs=m.st||{};clearTimeout(net.hto);publishOpen();if(S.view==="lobby"){newGame();render()}}if(net.host)send({t:"hello",nm:nm(),st:stats})}
+else if(m.t==="bye"){S.view="dc";render()}
+else if(m.t==="prog"){net.fp=m.n|0;if(S.view==="setup")render()}
+else if(m.t==="emo"&&EMO.includes(m.e)){showEmo(m.e,foeN())}
+else if(m.t==="ready"){S.foeReady=true;if(S.ready&&S.view==="setup")begin();else if(S.view==="setup")render()}
+else if(m.t==="shot"&&(S.view==="battle"||S.view==="over")){const i=m.i,n=S.board[i],dup=!!S.inShots[i];if(!dup)S.inShots[i]=n>=0?"h":"m";const sk=n>=0&&S.ships[n].cells.every(x=>S.inShots[x]==="h"),o=allSunk(S.board,S.inShots);send({t:"res",i,h:n>=0,sk:sk?SIZES[n]:0,o});if(dup)return;S.moves.push({w:"them",c:i,h:n>=0});S.log=`${foeN()} fired ${lab(i)}: ${n>=0?"hit!":"miss."}`;fx(n>=0,sk);if(o)end(false);else{S.turn="me";S.busy=false;render()}}
+else if(m.t==="res"){if(S.myShots[m.i]&&!S.busy)return;clearInterval(net.rt);S.myShots[m.i]=m.h?"h":"m";S.busy=false;if(m.sk)S.sunk++;S.moves.push({w:"me",c:m.i,h:!!m.h});S.log=`You: ${lab(m.i)} ${m.h?"hit!":"miss."}${m.sk?" You sank a "+m.sk+"-square ship!":""}`;fx(m.h,m.sk);if(m.o)end(true);else{S.turn="them";render()}}
+else if(m.t==="fleet"){S.foe=m.b;render()}
+else if(m.t==="rematch"){net.fr=true;if(net.rm){net.rm=net.fr=false;net.fp=0;newGame()}render()}}
+function fire(i){if(S.view!=="battle"||S.turn!=="me"||S.busy||S.myShots[i])return;S.busy=true;sendShot(i)}
+const BROKERS=["wss://broker.hivemq.com:8884/mqtt","wss://broker.emqx.io:8084/mqtt","wss://test.mosquitto.org:8081"],NS="dailyfleet/v1/",ABC="abcdefghjkmnpqrstuvwxyz23456789";
+const rid=n=>Array.from({length:n},()=>ABC[Math.floor(Math.random()*ABC.length)]).join("");
+function mq(i,opts,ok,fail){let d=false;const c=mqtt.connect(BROKERS[i],Object.assign({clientId:"df"+rid(10),clean:true,keepalive:30,connectTimeout:5000,reconnectPeriod:3000},opts||{}));
+const t=setTimeout(()=>{if(!d){d=true;try{c.end(true)}catch(e){}fail()}},6000);
+c.once("connect",()=>{if(!d){d=true;clearTimeout(t);ok(c)}});c.on("error",()=>{})}
+function send(m){if(!net.cl||!net.out)return;m.sid=net.sid;m.seq=++net.seq;try{net.cl.publish(net.out,JSON.stringify(m),{qos:1})}catch(e){}}
+function sendShot(i){send({t:"shot",i});clearInterval(net.rt);net.rt=setInterval(()=>{if(S.busy&&S.turn==="me"&&S.view==="battle")send({t:"shot",i});else clearInterval(net.rt)},5000)}
+function onRaw(t,b){if(t!==net.inT)return;let m;try{m=JSON.parse(b.toString())}catch(e){return}
+if(m.sid!==net.psid){net.psid=m.sid;net.lastN=0}if(m.seq<=net.lastN)return;net.lastN=m.seq;net.last=Date.now();onMsg(m)}
+function publishOpen(){if(!net.cl||!net.host||!net.code)return;try{net.cl.publish(NS+"open/"+net.code,S.pub&&!net.fs?JSON.stringify({c:net.code,n:nm(),t:Date.now()}):"",{retain:true,qos:0})}catch(e){}}
+function startPing(){net.last=Date.now();net.pt=setInterval(()=>{send({t:"ping"});if(net.fs&&["setup","battle","over"].includes(S.view)&&Date.now()-net.last>70000){S.view="dc";render()}},5000)}
+function cleanup(){clearInterval(net.pt);clearInterval(net.rt);clearInterval(net.hs);clearInterval(net.pubT);clearTimeout(net.hto);const c=net.cl,l=net.lc;net.cl=null;net.lc=null;
+if(c){try{if(net.host&&net.code)c.publish(NS+"open/"+net.code,"",{retain:true,qos:0});if(net.out)c.publish(net.out,JSON.stringify({t:"bye",sid:net.sid,seq:1e9}),{qos:1});c.end()}catch(e){}}
+if(l){try{l.end(true)}catch(e){}}}
+function leave(){cleanup();net={h2h:{w:0,l:0}};S={view:"home"};try{history.replaceState(null,"",location.pathname)}catch(e){}}
+function lobbyFail(m){cleanup();S={view:"lobby",mode:"pvp",rd:false,err:true,msg:m};render()}
+function attach(c,room,out,inn){net.cl=c;net.inT=room+inn;net.out=room+out;c.on("message",onRaw);
+c.on("close",()=>{if(c!==net.cl)return;net.off=true;if(S.view!=="home")render()});
+c.on("connect",()=>{if(c!==net.cl)return;net.off=false;c.subscribe(net.inT,{qos:1});publishOpen();render()})}
+function hostGame(){cleanup();if(!window.mqtt){net={h2h:{w:0,l:0}};return lobbyFail("The live connection didn’t load. Check your internet and refresh the page.")}
+net={h2h:{w:0,l:0},host:true,sid:rid(8),seq:0};S={view:"lobby",mode:"pvp",rd:false,pub:true,msg:"Connecting to the game server…"};render();tryHost(0)}
+function tryHost(i){if(i>=BROKERS.length)return lobbyFail("Couldn’t reach a game server. Check your internet connection and try again.");
+const code=rid(6)+i,room=NS+"room/"+code+"/";S.msg=i?"Trying a backup server…":"Connecting to the game server…";render();
+mq(i,{will:{topic:room+"h",payload:JSON.stringify({t:"bye",sid:net.sid,seq:1e9}),qos:1}},c=>{net.code=code;attach(c,room,"h","g");
+c.subscribe(net.inT,{qos:1},()=>{S.rd=true;S.msg="";publishOpen();net.pubT=setInterval(publishOpen,60000);startPing();render()})},()=>tryHost(i+1))}
+function joinGame(code){code=String(code||"").trim().toLowerCase();if(!/^[a-z0-9]{6}[0-2]$/.test(code)){S={view:"home",msg:"That room code doesn’t look right. It has 7 letters and numbers."};return render()}
+cleanup();net={h2h:{w:0,l:0},host:false,sid:rid(8),seq:0,code};if(!window.mqtt)return lobbyFail("The live connection didn’t load. Check your internet and refresh the page.");
+S={view:"lobby",mode:"pvp",rd:false,msg:"Connecting to the room…"};render();const room=NS+"room/"+code+"/";
+mq(+code.slice(-1),{will:{topic:room+"g",payload:JSON.stringify({t:"bye",sid:net.sid,seq:1e9}),qos:1}},c=>{attach(c,room,"g","h");
+c.subscribe(net.inT,{qos:1},()=>{const hi=()=>send({t:"hello",nm:nm(),st:stats});hi();net.hs=setInterval(()=>{if(net.fs)clearInterval(net.hs);else hi()},2000);net.hto=setTimeout(()=>{if(!net.fs)lobbyFail("No one answered. The room may be closed, or the code is wrong.")},12000);startPing()})},()=>lobbyFail("Couldn’t reach the game server. Check your internet connection and try again."))}
+function findRooms(){cleanup();net={h2h:{w:0,l:0}};if(!window.mqtt){S={view:"home",msg:"The live connection didn’t load. Check your internet and refresh the page."};return render()}
+S={view:"rooms",rooms:{},msg:"Looking for open rooms…"};render();
+mq(0,{},c=>{net.lc=c;c.on("message",(t,b)=>{const code=t.split("/").pop();let m=null;try{m=JSON.parse(b.toString())}catch(e){}if(m&&m.c)S.rooms[code]=m;else delete S.rooms[code];if(S.view==="rooms"){S.msg="";render()}});c.subscribe(NS+"open/+",{qos:0},()=>{if(S.view==="rooms"){S.msg="";render()}})},()=>{if(S.view==="rooms"){S.msg="Couldn’t reach the game server. Try again in a moment.";render()}})}
+document.addEventListener("click",e=>{const a=e.target.closest("[data-a]"),c=e.target.closest("[data-i]");
+if(a){const k=a.dataset.a;
+if(S.view==="setup"&&setupAct(S,k,a)){send({t:"prog",n:S.ships.filter(Boolean).length})}
+else if(k==="host")return hostGame();
+else if(k==="rooms")return findRooms();
+else if(k==="jn")return joinGame(a.dataset.c);
+else if(k==="join"){const r=$("rc");return joinGame(r&&r.value)}
+else if(k==="pub"){S.pub=!S.pub;publishOpen()}
+else if(k==="cpl")return copy(location.origin+location.pathname+"?room="+net.code);
+else if(k==="menu")leave();
+else if(k==="emo"){const em=a.dataset.e;if(EMO.includes(em)){send({t:"emo",e:em});return showEmo(em,"You")}}
+else if(k==="go"){S.ready=true;send({t:"ready"});if(S.foeReady)return begin()}
+else if(k==="rm"){net.rm=true;send({t:"rematch"});if(net.fr){net.rm=net.fr=false;net.fp=0;newGame()}}
+render();return}
+if(c){const i=+c.dataset.i,g=c.dataset.g;if(g==="setup"){if(S.sel>=0)S.pend=i;render()}else if(g==="foe")fire(i)}});
+const q=new URLSearchParams(location.search).get("room");
+if(q)joinGame(q);else render();
+</script></body></html>
